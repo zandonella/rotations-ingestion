@@ -156,3 +156,6 @@ secrets/
 !.env.linux.prod.example
 
 !.env.proxy.example
+
+# Python bytecode
+__pycache__/

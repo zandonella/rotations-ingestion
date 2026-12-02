@@ -79,6 +79,8 @@ Run ingestion through the systemd service to retain network isolation and lockin
 
 HTTP 429 records a retry deadline in `data/run/riot-pause.json`. HTTP 401 or 403 records a manual-review pause. Resolve the underlying rate limit or sign-in issue before clearing a manual pause. Riot updates, Wine compatibility, and sign-in challenges can require operator intervention.
 
+The Riot Client updater can fail under Wine when it cannot resolve its own executable path, which leaves the client without its completion marker. `scripts/waitProductionRuntime.sh` waits for the runtime at boot, and when the runtime is still unhealthy after several attempts it runs `scripts/repairRiotUpdate.py` once. The repair only acts when the updater log shows that specific failure. It downloads the official patch through the isolated container, verifies it against Riot's manifest with `scripts/riotManifest.py`, and keeps partial progress for the next attempt. It needs a Python environment at `<runtime-root>/tools/venv` with `scripts/riot-recovery-requirements.txt` installed and the system `libxxhash` library. Set `ROTATIONS_LAB_ROOT` when the runtime root is not two levels above the checkout, and `WINE_USER` when the Wine user differs from the host user. Run `python3 tests/testRepairRiotUpdate.py` to test it.
+
 For updates, stop the timer, finish or stop the active service, update the checkout and dependencies, rebuild the runtime, and reinstall units if needed. Verify a manual run before enabling the timer again. After a host restart, check Docker, the signed-in client, the timer, and one successful ingestion and email cycle.
 
 For a return to Windows ingestion, follow [the switching guide](linux-migration.md).
