@@ -14,6 +14,11 @@ import { supabase } from './lib/supabase.ts';
 import { DiscordLogger } from './lib/discordLogger.ts';
 import { createSanctumBannerImageUrl } from './lib/images.ts';
 import { dedupeCatalogSales } from './lib/catalogSales.ts';
+import { partitionMythicStores } from './lib/mythicStores.js';
+import {
+    deactivateUnlistedMythicSales,
+    syncMythicStoreTypes,
+} from './lib/mythicStoreSync.ts';
 import { refreshPublicApi } from './lib/refreshPublicApi.ts';
 import {
     isActiveYourShopStatus,
@@ -223,14 +228,12 @@ function getAllIncludedItems(entry: RawMythicSale['catalogEntries'][0]) {
     return itemIds;
 }
 
-function minimizeMythicSale(sales: RawMythicSale[]): MythicSaleRecord[] {
+function minimizeMythicSale(
+    stores: { store: RawMythicSale; section: string; type: string }[],
+): MythicSaleRecord[] {
     const now = new Date();
 
-    const minimizedSales = sales.flatMap((sale) => {
-        const section =
-            sale.displayMetadata?.shoppefront?.categories[0] ??
-            ('FEATURED' as sectionType);
-
+    const minimizedSales = stores.flatMap(({ store: sale, section, type }) => {
         const saleStartAt = new Date(sale.startTime);
 
         return sale.catalogEntries.flatMap((entry) => {
@@ -262,6 +265,7 @@ function minimizeMythicSale(sales: RawMythicSale[]): MythicSaleRecord[] {
                 IncludedItems: includedItems,
                 BundleType:
                     entry.displayMetadata?.shoppefront?.bundleType || null,
+                StoreType: type,
             };
         });
     });
@@ -286,11 +290,25 @@ function processMythicSales() {
         'data/source/mythicShop.json',
         'utf8',
     );
-    const salesData = JSON.parse(salesJsonData);
+    return mythicFromStores(JSON.parse(salesJsonData));
+}
 
-    const minimizedSales = minimizeMythicSale(salesData);
-
-    return minimizedSales;
+// Only allowlisted (STANDARD, shared) stores are ingested; personalized
+// rotations are skipped. See lib/mythicStores.js.
+function mythicFromStores(stores: RawMythicSale[]) {
+    const { kept, skipped, sectionTypes } = partitionMythicStores(stores);
+    if (skipped.length > 0) {
+        console.log(
+            `Skipped ${skipped.length} Mythic stores that are not shared: ${skipped
+                .map((store) => `${store.name ?? 'unnamed'} (${store.type ?? 'no type'})`)
+                .join(', ')}.`,
+        );
+    }
+    const sales = minimizeMythicSale(kept);
+    const keptOfferIds = [
+        ...new Set(kept.flatMap(({ store }) => store.catalogEntries.map((entry) => entry.id))),
+    ];
+    return { sales, keptOfferIds, sectionTypes };
 }
 
 async function processSanctumBanners(): Promise<{
@@ -631,9 +649,13 @@ async function main() {
     const catalogSaved = await upsertCatalogSales(sales);
     const catalogExpired = await deactivateOldSales('CatalogSale');
 
-    const mythicSales = processMythicSales();
+    const mythic = processMythicSales();
+    const mythicSales = mythic.sales;
     const mythicSaved = await upsertMythicSales(mythicSales);
-    const mythicExpired = await deactivateOldSales('MythicSale');
+    const mythicExpired =
+        (await deactivateOldSales('MythicSale')) &&
+        (await deactivateUnlistedMythicSales(supabase, mythic.keptOfferIds, logger));
+    await syncMythicStoreTypes(supabase, mythic.sectionTypes, logger);
 
     const sanctumResult = await processSanctumBanners();
     const sanctumSales = sanctumResult.sales;

@@ -66,6 +66,10 @@ export type RawCatalogSale = {
 };
 
 export type RawMythicSale = {
+    // Store identity. Since Patch 26.22 featured stores are STANDARD and the
+    // rotations are PERSONALIZED_ROTATING; see lib/mythicStores.js.
+    name?: string;
+    type?: string;
     startTime: string;
     endTime: string;
     catalogEntries: Array<{
@@ -91,9 +95,9 @@ export type RawMythicSale = {
             }>;
         }>;
     }>;
-    displayMetadata: {
-        shoppefront: {
-            categories: string[];
+    displayMetadata?: {
+        shoppefront?: {
+            categories?: string[];
         };
     };
 };
@@ -181,6 +185,8 @@ export type MythicSaleRecord = {
     IsBundle: boolean;
     IncludedItems: string[];
     BundleType: string | null;
+    // Riot store type the offer came from; only STANDARD is ingested.
+    StoreType: string;
 };
 
 export type SanctumSaleRecord = {

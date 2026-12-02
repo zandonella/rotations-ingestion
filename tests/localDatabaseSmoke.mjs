@@ -28,7 +28,7 @@ const data = {
     catalog: [{ itemId: item.RiotItemID, inventoryType: 'CHAMPION_SKIN', releaseDate: start, inactiveDate: null,
         prices: [{ cost: 100, currency: 'RP', discount: 0 }],
         sale: { startDate: start, endDate: end, prices: [{ cost: 50, currency: 'RP', discount: 0.5 }] } }],
-    mythicShop: [{ startTime: start, catalogEntries: [{ id: '00000000-0000-4000-8000-000000000001', endTime: end,
+    mythicShop: [{ name: 'MYTHIC_SHOPPE_FEATURED_SMOKE', type: 'STANDARD', startTime: start, catalogEntries: [{ id: '00000000-0000-4000-8000-000000000001', endTime: end,
         purchaseUnits: [{ fulfillment: { itemId: item.ItemID }, paymentOptions: [{ payments: [{ finalDelta: 100, name: 'lol_mythic_essence' }] }] }] }] }],
     sanctumBanners: [{ bannerSkin: { id: item.RiotItemID, name: 'AnnieSkin1', rarity: 'kExalted' },
         startDate: Date.parse(start) / 1000, endDate: Date.parse(end) / 1000, chasePityThreshold: 80 }],

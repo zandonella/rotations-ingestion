@@ -1,8 +1,8 @@
 import dotenv from 'dotenv';
 dotenv.config({ quiet: true });
 
-type DiscordLogLevel = 'ERROR' | 'WARN' | 'OK';
-type IssueLevel = Exclude<DiscordLogLevel, 'OK'>;
+type DiscordLogLevel = 'ERROR' | 'WARN' | 'OK' | 'NOTICE';
+type IssueLevel = Exclude<DiscordLogLevel, 'OK' | 'NOTICE'>;
 type LoggedIssue = {
     level: IssueLevel;
     context: string;
@@ -12,6 +12,7 @@ const levelColors: Record<DiscordLogLevel, number> = {
     ERROR: 0xed4245,
     WARN: 0xfee75c,
     OK: 0x57f287,
+    NOTICE: 0x5865f2,
 };
 
 function truncate(value: string, maxLength: number) {
@@ -78,6 +79,18 @@ export class DiscordLogger {
         // Routine successful runs are quiet.
     }
 
+    // Sends a staff notice immediately, mentioning the configured staff role.
+    // Unlike warn/error it bypasses the monitor relay, so callers can rely on
+    // the return value to decide whether the notice was actually delivered.
+    async staffNotice(context: string): Promise<boolean> {
+        try {
+            return await this.sendMessage('NOTICE', context, { mentionStaff: true });
+        } catch (error) {
+            console.warn('Failed to send Discord staff notice:', error);
+            return false;
+        }
+    }
+
     private recordIssue(level: IssueLevel, context: string) {
         this.issues.push({ level, context: oneLine(context) });
     }
@@ -119,7 +132,8 @@ export class DiscordLogger {
     private async sendMessage(
         level: DiscordLogLevel,
         context: string,
-    ) {
+        options: { mentionStaff?: boolean } = {},
+    ): Promise<boolean> {
         const webhookUrl = process.env.DISCORD_WEBHOOK_URL;
 
         if (!webhookUrl) {
@@ -129,12 +143,13 @@ export class DiscordLogger {
                 );
                 this.missingWebhookWarned = true;
             }
-            return;
+            return false;
         }
 
-        // Only errors ping the configured staff role.
+        // Errors and staff notices ping the configured staff role.
         const roleId = getMentionRoleId();
-        const mentionRoleId = roleId && level === 'ERROR' ? roleId : undefined;
+        const mentionRoleId =
+            roleId && (level === 'ERROR' || options.mentionStaff) ? roleId : undefined;
         const content = mentionRoleId ? `<@&${mentionRoleId}>` : undefined;
 
         const response = await fetch(webhookUrl, {
@@ -167,5 +182,6 @@ export class DiscordLogger {
                 `Discord webhook failed with HTTP ${response.status}: ${responseText}`,
             );
         }
+        return true;
     }
 }

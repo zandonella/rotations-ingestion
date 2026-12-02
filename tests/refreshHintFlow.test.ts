@@ -28,6 +28,7 @@ test('ingestion hints reflect public data results before operational bookkeeping
                 // This deliberately stays true. Hint eligibility must use operation results.
                 hasErrors = true;
                 hasWarnings = false;
+                async staffNotice() { events.push('staff-notice'); return true; }
                 warn() {}
                 error() {}
                 async finish() { finish(); }
@@ -52,6 +53,8 @@ test('ingestion hints reflect public data results before operational bookkeeping
                         in() { return query; },
                         eq() { return query; },
                         neq() { return query; },
+                        or() { return query; },
+                        not() { return query; },
                         lt() { return query; },
                         then(resolve: (value: unknown) => void) {
                             const event = `${table}.${operation}`;
@@ -82,6 +85,7 @@ test('ingestion hints reflect public data results before operational bookkeeping
                         sale: { startDate: start, endDate: end, prices: [{ cost: 50, currency: 'RP', discount: 0.5 }] },
                     }],
                     mythicShop: scenario.empty ? [] : [{
+                        name: 'MYTHIC_SHOPPE_FEATURED_TEST', type: 'STANDARD',
                         startTime: start, catalogEntries: [{ id: 'offer', endTime: end, purchaseUnits: [{
                             fulfillment: { itemId: 'test-item' },
                             paymentOptions: [{ payments: [{ finalDelta: 100, name: 'lol_mythic_essence' }] }],

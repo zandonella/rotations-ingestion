@@ -6,7 +6,7 @@
     "scripts": {
         "prod:process:static": "node --env-file=.env.prod processStaticData.ts",
         "prod:process:client": "node --env-file=.env.prod processClientData.ts",
-        "test": "node tests/catalogSales.test.ts && node tests/yourShop.test.ts && node tests/leagueLockfile.test.ts && node --experimental-test-module-mocks --test tests/refreshPublicApi.test.ts tests/refreshHintFlow.test.ts && node --test tests/discordLogger.test.ts",
+        "test": "node tests/catalogSales.test.ts && node --test tests/mythicStores.test.ts && node tests/yourShop.test.ts && node tests/leagueLockfile.test.ts && node --experimental-test-module-mocks --test tests/refreshPublicApi.test.ts tests/refreshHintFlow.test.ts && node --test tests/discordLogger.test.ts",
         "local:collect": "node scripts/localRun.mjs collect",
         "local:client": "node scripts/localRun.mjs client",
         "local:process:client": "node scripts/localRun.mjs process-client",
