@@ -64,12 +64,16 @@ BEGIN
 END $$;
 
 -- Drop Mythic emails that were never sent: every pending one, and any failed
--- or pending one tied to a row being pruned.
+-- one tied to a row being pruned or to any offer from after the switch-off
+-- (including featured offers that are kept).
 DELETE FROM public."WishlistEmailLog" q
 WHERE q."SaleType" = 'Mythic' AND q."SentAt" IS NULL AND q."DeliveryBatchID" IS NULL
   AND (q."Status" = 'PENDING'
        OR q."MythicSaleID" IN (SELECT "SaleID" FROM prune_mythic)
-       OR q."SaleID" IN (SELECT "SaleID" FROM prune_mythic));
+       OR q."SaleID" IN (SELECT "SaleID" FROM prune_mythic)
+       OR EXISTS (SELECT 1 FROM public."MythicSale" s
+                  WHERE s."SaleID" = coalesce(q."MythicSaleID", q."SaleID")
+                    AND s."SaleStartAt" >= :cutoff::timestamptz));
 
 DELETE FROM public."MythicSale" WHERE "SaleID" IN (SELECT "SaleID" FROM prune_mythic);
 
